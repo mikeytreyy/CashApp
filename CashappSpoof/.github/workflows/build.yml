@@ -1,0 +1,39 @@
+name: build-ipa
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack project
+        run: |
+          unzip -o "Cash App.xcodeproj.zip"
+          ls -la
+          find . -maxdepth 3 -name "*.xcodeproj"
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project "Cash App.xcodeproj" \
+            -target CashappSpoof \
+            -sdk iphoneos \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            CONFIGURATION_BUILD_DIR="$PWD/out" \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R out/*.app Payload/
+          zip -r CashApp.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CashApp-ipa
+          path: CashApp.ipa
